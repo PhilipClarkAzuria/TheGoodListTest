@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Santa's Good List Calculator</title>
+<style>
+  :root {
+    --red: #c8102e;
+    --red-dark: #8e0b20;
+    --green: #1f7a3a;
+    --green-dark: #145227;
+    --gold: #f2b632;
+    --cream: #fff8ec;
+    --ink: #2b1d14;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    color: var(--ink);
+    background: linear-gradient(180deg, #0d2b4a 0%, #16406b 60%, #1d5285 100%);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  #snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  .wrap { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; padding: 28px 16px 60px; }
+  header { text-align: center; color: #fff; margin-bottom: 20px; }
+  header .hat { font-size: 54px; line-height: 1; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(28px, 6vw, 44px); margin: 8px 0 6px; text-shadow: 0 3px 0 var(--red-dark); }
+  header p { margin: 0; opacity: .9; font-size: 17px; }
+
+  .countdown { display: inline-flex; align-items: center; gap: 10px; margin-top: 16px; padding: 10px 20px; border-radius: 999px;
+               background: var(--red); border: 3px solid var(--gold); box-shadow: 0 4px 0 var(--red-dark); font-size: 18px; font-weight: bold; }
+  .countdown .num { font-family: Georgia, serif; font-size: 30px; color: var(--gold); line-height: 1; }
+  .countdown .sub { display: block; font-size: 13px; font-weight: normal; opacity: .9; }
+
+  .card { background: var(--cream); border-radius: 18px; box-shadow: 0 12px 30px rgba(0,0,0,.35); overflow: hidden; }
+  .ribbon { height: 12px; background: repeating-linear-gradient(45deg, var(--red) 0 18px, #fff 18px 36px); }
+
+  .meter { position: sticky; top: 0; z-index: 2; background: var(--cream); padding: 18px 22px 14px; border-bottom: 2px dashed #e6d5b8; }
+  .meter-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .meter-label { font-weight: bold; font-size: 16px; }
+  .meter-value { font-family: Georgia, serif; font-size: 34px; font-weight: bold; color: var(--green); transition: color .3s; }
+  .bar { margin-top: 8px; height: 22px; border-radius: 999px; background: #ead9bd; overflow: hidden; position: relative; }
+  .fill { height: 100%; width: 0%; border-radius: 999px; transition: width .5s cubic-bezier(.3,1.4,.6,1), background .4s;
+          background: repeating-linear-gradient(-45deg, var(--green) 0 14px, #2b9a4d 14px 28px); }
+  .bar-ends { display: flex; justify-content: space-between; font-size: 13px; margin-top: 4px; opacity: .75; }
+
+  ol.questions { list-style: none; margin: 0; padding: 8px 22px 4px; counter-reset: q; }
+  .q { counter-increment: q; padding: 16px 0; border-bottom: 1px solid #eadcc4; }
+  .q:last-child { border-bottom: 0; }
+  .q-text { display: flex; gap: 12px; font-size: 18px; font-weight: bold; margin-bottom: 10px; }
+  .q-text::before { content: counter(q); flex: 0 0 32px; height: 32px; border-radius: 50%; background: var(--red); color: #fff;
+                    display: grid; place-items: center; font-size: 16px; }
+  .q-note { margin: -4px 0 10px 44px; font-size: 15px; }
+  .q-note a { color: var(--red); font-weight: bold; }
+  .opts { display: flex; flex-wrap: wrap; gap: 8px; margin-left: 44px; }
+  .opts label { cursor: pointer; }
+  .opts input { position: absolute; opacity: 0; pointer-events: none; }
+  .opts span { display: inline-block; padding: 9px 18px; border-radius: 999px; border: 2px solid #cdb994; background: #fff;
+               font-size: 16px; transition: transform .1s, background .2s, border-color .2s, color .2s; }
+  .opts label:hover span { transform: translateY(-2px); }
+  .opts input:focus-visible + span { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .opts input[value="yes"]:checked + span { background: var(--green); border-color: var(--green-dark); color: #fff; }
+  .opts input[value="some"]:checked + span { background: var(--gold); border-color: #c58f12; color: var(--ink); }
+  .opts input[value="no"]:checked + span { background: #8a8a8a; border-color: #666; color: #fff; }
+
+  .actions { padding: 18px 22px 24px; display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  button { font: inherit; font-size: 18px; font-weight: bold; border: 0; border-radius: 999px; padding: 14px 26px; cursor: pointer; }
+  .btn-main { background: var(--red); color: #fff; box-shadow: 0 4px 0 var(--red-dark); }
+  .btn-main:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--red-dark); }
+  .btn-main:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-alt { background: #fff; color: var(--ink); border: 2px solid #cdb994; }
+  .hint { width: 100%; text-align: center; font-size: 14px; opacity: .7; margin: 0; }
+
+  .result { display: none; margin: 0 22px 24px; padding: 22px; border-radius: 14px; text-align: center; background: #fff; border: 3px solid var(--gold); }
+  .result.show { display: block; animation: pop .5s ease; }
+  .result .emoji { font-size: 56px; }
+  .result h2 { font-family: Georgia, serif; margin: 6px 0; font-size: 28px; }
+  .result p { font-size: 17px; margin: 8px 0 0; }
+  @keyframes pop { 0% { transform: scale(.8); opacity: 0; } 70% { transform: scale(1.04); } 100% { transform: scale(1); opacity: 1; } }
+
+  .disclaimer { display: flex; gap: 16px; align-items: flex-start; margin: 0 22px 24px; padding: 20px 22px;
+                border-radius: 14px; background: #fdf0d2; border: 3px double var(--red);
+                box-shadow: inset 0 0 0 4px #fdf0d2, inset 0 0 0 6px var(--gold); line-height: 1.5; }
+  .disclaimer .seal { flex: 0 0 52px; height: 52px; border-radius: 50%; background: var(--red); display: grid; place-items: center;
+                      font-size: 26px; box-shadow: 0 3px 0 var(--red-dark); }
+  .disclaimer h3 { margin: 2px 0 8px; font-family: Georgia, serif; font-size: 21px; color: var(--red-dark); }
+  .disclaimer p { margin: 0 0 8px; font-size: 16px; }
+  .disclaimer strong { color: var(--red-dark); }
+  .disclaimer .final { margin: 12px 0 0; padding-top: 10px; border-top: 1px dashed #d4b98a; font-weight: bold; font-size: 17px; color: var(--green-dark); }
+  @media (max-width: 480px) { .disclaimer { flex-direction: column; align-items: center; text-align: center; } }
+  footer { text-align: center; color: #fff; opacity: .8; font-size: 13px; margin-top: 18px; }
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+
+<div class="wrap">
+  <header>
+    <div class="hat">🎅</div>
+    <h1>Santa's Good List Calculator</h1>
+    <p>Answer Santa's 12 questions honestly to find out your chances!</p>
+    <div class="countdown" id="countdown" aria-live="polite"></div>
+  </header>
+
+  <div class="card">
+    <div class="ribbon"></div>
+
+    <div class="meter" aria-live="polite">
+      <div class="meter-top">
+        <span class="meter-label">Chance of being on the Good List</span>
+        <span class="meter-value" id="pct">0%</span>
+      </div>
+      <div class="bar"><div class="fill" id="fill"></div></div>
+      <div class="bar-ends"><span>🪨 Naughty</span><span>🎁 Nice</span></div>
+    </div>
+
+    <ol class="questions" id="questions"></ol>
+
+    <div class="actions">
+      <button class="btn-main" id="check" disabled>🎄 Ask Santa!</button>
+      <button class="btn-alt" id="reset">Start again</button>
+      <p class="hint" id="hint">Answer all 12 questions to ask Santa.</p>
+    </div>
+
+    <div class="result" id="result" role="status">
+      <div class="emoji" id="r-emoji"></div>
+      <h2 id="r-title"></h2>
+      <p id="r-msg"></p>
+    </div>
+
+    <aside class="disclaimer" aria-label="Disclaimer">
+      <div class="seal" aria-hidden="true">📜</div>
+      <div>
+        <h3>Official Notice from the North Pole</h3>
+        <p>The probabilities on this page have been assessed by a qualified actuarial expert using the best naughty-and-nice data available. They are <strong>estimates only</strong>.</p>
+        <p>They <strong>do not constitute advice</strong> and <strong>do not guarantee</strong> what you'll find under the tree on Christmas morning. Past behaviour is not a reliable indicator of future presents, and Santa's decision is final.</p>
+        <p class="final">🎅 To be absolutely certain, please check with Santa directly.</p>
+      </div>
+    </aside>
+  </div>
+
+  <footer>Made with Christmas cheer ✨ Santa says: it's never too late to be kind.</footer>
+</div>
+
+<script>
+  // Each "Yes" adds 10 percentage points; "Sometimes" adds 5. Ten yeses = 100%.
+  const QUESTIONS = [
+    { text: "Have you listened to your mum and dad?" },
+    { text: "Have you kept your room tidy this year?" },
+    { text: "Have you respected your teacher?" },
+    { text: "Have you encouraged other kids who were feeling sad because they had troubles at home?" },
+    { text: "Have you donated to a charity?",
+      note: 'You can help families this Christmas: <a href="https://www.salvationarmy.org.au/ways-to-give/cmas/26/w2/sf/?appeal=CMAS26MSSBAW2" target="_blank" rel="noopener">Donate Online | The Salvation Army Australia</a>' },
+    { text: "Have you told the truth, even when it was hard, like owning up when you made a mistake?" },
+    { text: "Have you been kind to your brothers, sisters or cousins?" },
+    { text: "Have you said \"please\" and \"thank you\"?" },
+    { text: "Have you helped with jobs around the house without being asked?" },
+    { text: "Have you included kids who were left out at school or in the playground?" },
+    { text: "Will you leave Santa a hot chocolate on Christmas Eve? ☕",
+      note: "Santa gets very chilly flying around the world. A warm drink (and maybe a carrot for the reindeer) is always appreciated!" },
+    { text: "Have you thanked the people who help you, like your bus driver, coach, grandparents or the school crossing supervisor?" }
+  ];
+  // Scaled so that all "Yes" answers always add up to exactly 100%.
+  const PER_YES = 100 / QUESTIONS.length;
+  const POINTS = { yes: PER_YES, some: PER_YES / 2, no: 0 };
+
+  const list = document.getElementById("questions");
+  QUESTIONS.forEach((q, i) => {
+    const li = document.createElement("li");
+    li.className = "q";
+    li.innerHTML = `
+      <div class="q-text" id="q${i}-label">${q.text}</div>
+      ${q.note ? `<div class="q-note">${q.note}</div>` : ""}
+      <div class="opts" role="radiogroup" aria-labelledby="q${i}-label">
+        <label><input type="radio" name="q${i}" value="yes"><span>✅ Yes</span></label>
+        <label><input type="radio" name="q${i}" value="some"><span>🤔 Sometimes</span></label>
+        <label><input type="radio" name="q${i}" value="no"><span>Not yet</span></label>
+      </div>`;
+    list.appendChild(li);
+  });
+
+  const pctEl = document.getElementById("pct");
+  const fill = document.getElementById("fill");
+  const checkBtn = document.getElementById("check");
+  const hint = document.getElementById("hint");
+  const result = document.getElementById("result");
+
+  function score() {
+    let total = 0, answered = 0;
+    QUESTIONS.forEach((_, i) => {
+      const sel = document.querySelector(`input[name="q${i}"]:checked`);
+      if (sel) { answered++; total += POINTS[sel.value]; }
+    });
+    return { total: Math.round(total), answered };
+  }
+
+  function update() {
+    const { total, answered } = score();
+    pctEl.textContent = total + "%";
+    fill.style.width = total + "%";
+    const colour = total >= 70 ? "var(--green)" : total >= 40 ? "#c58f12" : "var(--red)";
+    pctEl.style.color = colour;
+    fill.style.background = total >= 70
+      ? "repeating-linear-gradient(-45deg, var(--green) 0 14px, #2b9a4d 14px 28px)"
+      : total >= 40
+        ? "repeating-linear-gradient(-45deg, #e3a419 0 14px, var(--gold) 14px 28px)"
+        : "repeating-linear-gradient(-45deg, var(--red) 0 14px, #e0334f 14px 28px)";
+    const left = QUESTIONS.length - answered;
+    checkBtn.disabled = left > 0;
+    hint.textContent = left > 0
+      ? `Answer ${left} more question${left === 1 ? "" : "s"} to ask Santa.`
+      : "All done! Press the button to ask Santa.";
+    result.classList.remove("show");
+  }
+
+  function verdict(p) {
+    if (p === 100) return ["🌟", "Top of the Good List!", "Santa's elves are cheering! You've had a wonderful year of kindness. Expect a very happy Christmas morning."];
+    if (p >= 80)  return ["🎁", "Good List, for sure!", "Santa is very proud of you. Keep shining right up until Christmas Eve!"];
+    if (p >= 60)  return ["🎄", "Looking good!", "You're on track for the Good List. A few extra kind deeds before Christmas will lock it in."];
+    if (p >= 40)  return ["⭐", "It's close!", "Santa is still checking his list twice. Try tidying your room or helping someone this week. It all counts!"];
+    return ["❄️", "There's still time!", "Santa believes in second chances. Start today: help mum or dad, share with a friend, or say something kind. Every good deed moves the meter!"];
+  }
+
+  list.addEventListener("change", update);
+
+  checkBtn.addEventListener("click", () => {
+    const { total } = score();
+    const [e, t, m] = verdict(total);
+    document.getElementById("r-emoji").textContent = e;
+    document.getElementById("r-title").textContent = `${t} (${total}%)`;
+    document.getElementById("r-msg").textContent = m;
+    result.classList.add("show");
+    result.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (total >= 60) burst();
+  });
+
+  document.getElementById("reset").addEventListener("click", () => {
+    document.querySelectorAll("input[type=radio]").forEach(r => r.checked = false);
+    update();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  // Days until Christmas (uses the device's local date)
+  function renderCountdown() {
+    const el = document.getElementById("countdown");
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    let xmas = new Date(now.getFullYear(), 11, 25);
+    if (today > xmas) xmas = new Date(now.getFullYear() + 1, 11, 25);
+    const days = Math.round((xmas - today) / 86400000);
+    const ms = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now;
+    const h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000), s = Math.floor(ms % 60000 / 1000);
+    if (days === 0) {
+      el.innerHTML = `🎄 <span>It's Christmas Day! Merry Christmas!</span> 🎁`;
+    } else if (days === 1) {
+      el.innerHTML = `🦌 <span>It's Christmas Eve! Santa is on his way!<span class="sub">${h}h ${m}m ${s}s until Christmas Day</span></span>`;
+    } else {
+      el.innerHTML = `⏰ <span class="num">${days}</span><span>days until Christmas<span class="sub">plus ${h}h ${m}m ${s}s · still time for good deeds!</span></span>`;
+    }
+  }
+  renderCountdown();
+  setInterval(renderCountdown, 1000);
+
+  // Snow + celebration
+  const cv = document.getElementById("snow"), ctx = cv.getContext("2d");
+  let flakes = [], confetti = [];
+  function resize() { cv.width = innerWidth; cv.height = innerHeight; }
+  addEventListener("resize", resize); resize();
+  for (let i = 0; i < 90; i++) flakes.push({ x: Math.random() * cv.width, y: Math.random() * cv.height, r: Math.random() * 3 + 1, s: Math.random() * 1 + .4, d: Math.random() * 2 * Math.PI });
+  function burst() {
+    const cols = ["#c8102e", "#1f7a3a", "#f2b632", "#ffffff"];
+    for (let i = 0; i < 140; i++) confetti.push({ x: cv.width / 2, y: cv.height / 2, vx: (Math.random() - .5) * 14, vy: Math.random() * -14 - 3, c: cols[i % 4], life: 120 });
+  }
+  (function loop() {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.fillStyle = "rgba(255,255,255,.85)";
+    flakes.forEach(f => {
+      f.d += .01; f.y += f.s; f.x += Math.sin(f.d) * .5;
+      if (f.y > cv.height) { f.y = -5; f.x = Math.random() * cv.width; }
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+    });
+    confetti = confetti.filter(p => p.life-- > 0);
+    confetti.forEach(p => { p.vy += .35; p.x += p.vx; p.y += p.vy; ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, 7, 7); });
+    requestAnimationFrame(loop);
+  })();
+</script>
+</body>
+</html>
